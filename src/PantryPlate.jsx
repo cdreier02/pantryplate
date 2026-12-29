@@ -2,13 +2,13 @@ import React, { useState, useEffect, useMemo, useCallback, useRef } from "react"
 import {
   Search, Star, Plus, X, Clock, Heart, Trash2, ChevronDown,
   Leaf, Sprout, RotateCcw, Check, CalendarDays, LayoutGrid, ShoppingBasket,
-  CalendarPlus, CalendarCheck, Sun, UserRound, Users,
+  CalendarPlus, CalendarCheck, Sun, UserRound, Users, Zap,
 } from "lucide-react";
 import { SEED_MEALS, CORE_PANTRY } from "./seedMeals.js";
 import { FAMILY_MEALS } from "./familyMeals.js";
 import {
   buildPlan, isValidPlan, migratePlan, emptyPlan, DEFAULT_CONFIG,
-  addDishById, removeDishById, planHasDish, isKindFull, kindForMeal, shufflePlan,
+  isLowCook, addDishById, removeDishById, planHasDish, isKindFull, kindForMeal, shufflePlan,
 } from "./weekPlan.js";
 import Planner from "./Planner.jsx";
 import Shopping from "./Shopping.jsx";
@@ -97,6 +97,7 @@ export default function PantryPlate({ currentProfile, onSwitchProfile }) {
   const [activeTags, setActiveTags] = useState([]);
   const [sort, setSort] = useState("name");
   const [favOnly, setFavOnly] = useState(false);
+  const [lowCookOnly, setLowCookOnly] = useState(false);
   const [familyOnly, setFamilyOnly] = useState(false);
   const [familyCat, setFamilyCat] = useState(null); // selected Drive-folder category in Family view
 
@@ -135,6 +136,7 @@ export default function PantryPlate({ currentProfile, onSwitchProfile }) {
   const allTags = useMemo(() => {
     const s = new Set();
     allMeals.forEach((m) => { if (!m.family) m.tags?.forEach((t) => s.add(t)); });
+    s.delete("low-cook"); // has its own filter chip
     return [...s].sort();
   }, [allMeals]);
 
@@ -313,6 +315,7 @@ export default function PantryPlate({ currentProfile, onSwitchProfile }) {
     let list = allMeals.filter((m) => {
       if (type !== "All" && m.type !== type) return false;
       if (favOnly && !favorites.includes(m.id)) return false;
+      if (lowCookOnly && !isLowCook(m)) return false;
       // Family recipes are a separate section: hidden from the everyday Browse,
       // shown only when the Family view is on.
       if (familyOnly && !m.family) return false;
@@ -333,7 +336,7 @@ export default function PantryPlate({ currentProfile, onSwitchProfile }) {
       return a.name.localeCompare(b.name);
     });
     return list;
-  }, [allMeals, type, favOnly, familyOnly, familyCat, favorites, activeTags, query, sort]);
+  }, [allMeals, type, favOnly, lowCookOnly, familyOnly, familyCat, favorites, activeTags, query, sort]);
 
   return (
     <div className="pp-root">
@@ -343,7 +346,7 @@ export default function PantryPlate({ currentProfile, onSwitchProfile }) {
         <div className="pp-mark"><Sprout size={20} strokeWidth={2.2} /></div>
         <div className="pp-headtext">
           <h1>Pantry&thinsp;Plate</h1>
-          <p>Simple vegetarian meals, built to keep cholesterol and calories low — all from one shared core pantry.</p>
+          <p>Simple vegetarian and fish meals, built to keep cholesterol and calories low — all from one shared core pantry.</p>
         </div>
         {currentProfile && (
           <button className="pp-profile" onClick={onSwitchProfile} title="Switch profile">
@@ -417,6 +420,9 @@ export default function PantryPlate({ currentProfile, onSwitchProfile }) {
           ))}
           <button className={"pp-chip fav" + (favOnly ? " on" : "")} onClick={() => setFavOnly((v) => !v)}>
             <Star size={13} fill={favOnly ? "currentColor" : "none"} strokeWidth={2} /> Favorites
+          </button>
+          <button className={"pp-chip" + (lowCookOnly ? " on" : "")} aria-pressed={lowCookOnly} onClick={() => setLowCookOnly((v) => !v)}>
+            <Zap size={13} strokeWidth={2} /> Low-cook
           </button>
           <button className={"pp-chip family" + (familyOnly ? " on" : "")} onClick={() => { setFamilyOnly((v) => !v); setActiveTags([]); setFamilyCat(null); }}>
             <Users size={13} strokeWidth={2} /> Family

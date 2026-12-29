@@ -104,9 +104,13 @@ export function emptyPlan() {
   return { dinners: [], flex: [], grid: spreadGrid([], []) };
 }
 
-// Family recipes are opt-in (add from Browse / swap them in manually); they're
+// Family recipes and optIn meals (fish, frozen) are opt-in (add from Browse / swap them in manually); they're
 // kept out of auto-generation and the random "+" so a shuffle stays on-theme.
-const autoOk = (m) => !m.family;
+const autoOk = (m) => !m.family && !m.optIn;
+
+// Little hands-on work: tagged as such, or on the table within 15 minutes.
+export const isLowCook = (m) =>
+  m.time <= 15 || !!m.tags?.some((t) => t === "low-cook" || t === "no-cook");
 
 export function buildPlan(meals, config = DEFAULT_CONFIG) {
   const nD = clamp(config.nDinners ?? 3, 1, MAX_PER_KIND);

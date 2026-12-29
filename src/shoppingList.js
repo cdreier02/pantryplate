@@ -48,6 +48,7 @@ const TRAILING_PHRASE = /\s+(to serve|to taste|to garnish|for serving|to thin)\b
 
 // store sections, in match-priority order (first keyword hit wins)
 const MATCH_ORDER = [
+  ["Frozen meals", ["trader joe"]],
   ["Legumes & beans", ["lentil", "chickpea", "edamame", "kidney bean", "pinto bean",
     "cannellini", "black bean", "white bean", "bean", "hummus", "dal"]],
   ["Grains & bread", ["rolled oat", "steel-cut oat", "oat", "brown rice", "rice",
@@ -56,7 +57,7 @@ const MATCH_ORDER = [
   ["Nuts, seeds & fats", ["peanut butter", "walnut", "almond", "cashew", "tahini",
     "chia", "flax", "sesame oil", "sesame seed", "sesame", "olive oil", "avocado oil",
     "oil", "nut"]],
-  ["Protein & tofu", ["tofu", "tempeh", "egg", "seitan"]],
+  ["Protein, tofu & fish", ["tofu", "tempeh", "egg", "seitan", "salmon", "tuna", "cod"]],
   ["Dairy & alternatives", ["soy milk", "low-fat milk", "milk", "yogurt", "cheddar",
     "mozzarella", "parmesan", "feta", "cheese"]],
   ["Pantry & spices", ["black pepper", "pepper flake", "peppercorn", "cayenne", "salt",
@@ -75,8 +76,8 @@ const MATCH_ORDER = [
 
 // display order of sections
 export const SECTION_ORDER = [
-  "Produce", "Legumes & beans", "Grains & bread", "Protein & tofu",
-  "Nuts, seeds & fats", "Dairy & alternatives", "Pantry & spices", "Other",
+  "Produce", "Legumes & beans", "Grains & bread", "Protein, tofu & fish",
+  "Nuts, seeds & fats", "Dairy & alternatives", "Pantry & spices", "Frozen meals", "Other",
 ];
 
 function parseQuantity(str) {

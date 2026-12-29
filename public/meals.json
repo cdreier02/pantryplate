@@ -1100,6 +1100,218 @@
     "servings": 1
   },
   {
+    "id": "salmon-rice-broccoli",
+    "optIn": true,
+    "name": "Baked Salmon, Rice & Broccoli",
+    "type": "Dinner",
+    "time": 20,
+    "fiber": 8,
+    "protein": 38,
+    "sat": "low",
+    "cal": 600,
+    "why": "Salmon brings omega-3 fats in place of saturated fat, and the oven does nearly all the work.",
+    "tags": [
+      "fish",
+      "low-cook",
+      "high-protein",
+      "omega-3"
+    ],
+    "ingredients": [
+      "2 salmon fillets (about 5 oz each)",
+      "2 tsp olive oil",
+      "2 cups cooked brown rice (a microwave pouch is fine)",
+      "2 cups frozen broccoli",
+      "½ lemon",
+      "Salt & black pepper"
+    ],
+    "steps": [
+      "Heat the oven to 400°F. Rub the salmon with the oil, salt and pepper.",
+      "Bake 12–15 min, until it flakes easily.",
+      "Microwave the rice and broccoli while it bakes.",
+      "Squeeze the lemon over everything."
+    ],
+    "servings": 2
+  },
+  {
+    "id": "tuna-white-bean-salad",
+    "optIn": true,
+    "name": "Tuna & White Bean Salad",
+    "type": "Lunch",
+    "time": 10,
+    "fiber": 7,
+    "protein": 25,
+    "sat": "very low",
+    "cal": 370,
+    "why": "Beans add soluble fiber and tuna adds lean protein, with olive oil as the only added fat.",
+    "tags": [
+      "fish",
+      "low-cook",
+      "no-cook",
+      "high-protein",
+      "quick"
+    ],
+    "ingredients": [
+      "1 can tuna, drained",
+      "1 can cannellini beans, drained",
+      "2 tbsp olive oil",
+      "½ lemon",
+      "1 cup cherry tomatoes, halved",
+      "¼ red onion, thinly sliced",
+      "Salt & black pepper"
+    ],
+    "steps": [
+      "Squeeze the lemon into a bowl and stir in the oil, salt and pepper.",
+      "Fold in the beans, tuna, tomatoes and onion.",
+      "Eat right away, or keep it in the fridge for up to 2 days."
+    ],
+    "servings": 2
+  },
+  {
+    "id": "sheet-pan-cod-tacos",
+    "optIn": true,
+    "name": "Sheet-Pan Cod Tacos",
+    "type": "Dinner",
+    "time": 20,
+    "fiber": 11,
+    "protein": 32,
+    "sat": "low",
+    "cal": 470,
+    "why": "Cod is very lean, and avocado supplies unsaturated fat instead of cheese or sour cream.",
+    "tags": [
+      "fish",
+      "low-cook",
+      "high-protein",
+      "high-fiber"
+    ],
+    "ingredients": [
+      "10 oz cod fillets",
+      "2 tsp olive oil",
+      "1 tsp chili powder",
+      "½ tsp cumin",
+      "6 corn tortillas",
+      "2 cups shredded cabbage",
+      "1 avocado, sliced",
+      "2 tbsp plain yogurt",
+      "1 lime"
+    ],
+    "steps": [
+      "Heat the oven to 400°F. Coat the cod with the oil, chili powder and cumin.",
+      "Bake 10–12 min, until it flakes easily. Warm the tortillas for the last 2 min.",
+      "Break up the fish and fill the tortillas with it, the cabbage and the avocado.",
+      "Top with yogurt and lime juice."
+    ],
+    "servings": 2
+  },
+  {
+    "id": "salmon-edamame-rice-bowl",
+    "optIn": true,
+    "name": "Canned Salmon & Edamame Rice Bowl",
+    "type": "Lunch",
+    "time": 10,
+    "fiber": 8,
+    "protein": 32,
+    "sat": "low",
+    "cal": 470,
+    "why": "Canned salmon gives you omega-3 fats with no cooking, and edamame adds fiber and soy protein.",
+    "tags": [
+      "fish",
+      "low-cook",
+      "high-protein",
+      "omega-3",
+      "quick"
+    ],
+    "ingredients": [
+      "1 can salmon, drained",
+      "2 cups cooked brown rice (a microwave pouch is fine)",
+      "1 cup frozen shelled edamame",
+      "1 cucumber, sliced",
+      "2 tsp sesame oil",
+      "1 tbsp low-sodium soy sauce"
+    ],
+    "steps": [
+      "Microwave the rice and edamame.",
+      "Divide between two bowls and top with the salmon and cucumber.",
+      "Drizzle with the sesame oil and soy sauce."
+    ],
+    "servings": 2
+  },
+  {
+    "id": "tj-paneer-tikka-masala",
+    "optIn": true,
+    "name": "Trader Joe's Paneer Tikka Masala",
+    "type": "Dinner",
+    "time": 6,
+    "fiber": 5,
+    "protein": 14,
+    "sat": "moderate",
+    "cal": 390,
+    "why": "A no-effort dinner. It has more saturated fat than most meals here (about 8 g), so treat it as an occasional pick.",
+    "tags": [
+      "frozen",
+      "low-cook",
+      "quick"
+    ],
+    "ingredients": [
+      "1 Trader Joe's Paneer Tikka Masala"
+    ],
+    "steps": [
+      "Heat according to the box. One tray is one serving.",
+      "Calories are from a third-party listing, so check them against your box."
+    ],
+    "servings": 1
+  },
+  {
+    "id": "tj-vegan-tikka-masala",
+    "optIn": true,
+    "name": "Trader Joe's Vegan Tikka Masala",
+    "type": "Dinner",
+    "time": 6,
+    "fiber": 2,
+    "protein": 12,
+    "sat": "moderate",
+    "cal": 390,
+    "why": "A no-effort dinner with less saturated fat than the paneer version (about 4.5 g). It's low in fiber, so add a vegetable or fruit.",
+    "tags": [
+      "frozen",
+      "low-cook",
+      "quick"
+    ],
+    "ingredients": [
+      "1 Trader Joe's Vegan Tikka Masala"
+    ],
+    "steps": [
+      "Heat according to the box. One tray is one serving.",
+      "Calories are from a third-party listing, so check them against your box."
+    ],
+    "servings": 1
+  },
+  {
+    "id": "tj-vegetable-biryani",
+    "optIn": true,
+    "name": "Trader Joe's Vegetable Biryani",
+    "type": "Dinner",
+    "time": 6,
+    "fiber": 12,
+    "protein": 10,
+    "sat": "very low",
+    "cal": 420,
+    "why": "A no-effort dinner that is high in fiber and very low in saturated fat.",
+    "tags": [
+      "frozen",
+      "low-cook",
+      "quick",
+      "high-fiber"
+    ],
+    "ingredients": [
+      "1 Trader Joe's Vegetable Biryani"
+    ],
+    "steps": [
+      "Heat according to the box. These numbers are for the whole box, which the label counts as two servings.",
+      "Calories are from a third-party listing, so check them against your box."
+    ],
+    "servings": 1
+  },
+  {
     "id": "fam-fat-chocolate-chip-cookies",
     "name": "Fat Chocolate Chip Cookies",
     "type": "Snack",
