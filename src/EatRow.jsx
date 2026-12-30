@@ -6,7 +6,7 @@ import { clock12, eatenOf, servingsText } from "./foodLog.js";
    the time, a way to change the servings, and an undo. Only drawn when the food
    log is on this phone (see foodLog.js). One tap logs one serving, now. */
 export default function EatRow({ meal, log, onFail }) {
-  const mine = eatenOf(log.entries, meal.id);
+  const mine = eatenOf(log.entries, meal);
   const last = mine[mine.length - 1];
   const fail = () => onFail && onFail("That did not reach your food log. Try again.");
 

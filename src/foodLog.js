@@ -11,6 +11,8 @@
    and nothing new appears. */
 import { useCallback, useEffect, useRef, useState } from "react";
 
+export { eatenOf } from "./eaten.js";
+
 const BRIDGE_URL = new URL("../food-log/bridge.html", new URL(import.meta.env.BASE_URL, window.location.href)).href;
 const WAIT_MS = 8000;
 
@@ -172,12 +174,6 @@ export function useFoodLog(date) {
 
   const entries = ops.current.reduce((list, op) => op(list), day.entries);
   return { here, status, entries, corrections: day.corrections, eat, setQty, undo };
-}
-
-/** Today's entries for one meal, oldest first. */
-export function eatenOf(entries, mealId) {
-  const food = "pp:" + mealId;
-  return entries.filter((e) => e.food === food).sort((a, b) => String(a.time).localeCompare(String(b.time)));
 }
 
 /**
