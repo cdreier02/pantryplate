@@ -1,13 +1,37 @@
 import React, { useMemo, useState } from "react";
 import { Clock, CalendarDays, UtensilsCrossed, Sun, ChefHat, ChevronDown, Check } from "lucide-react";
 import { leftoverFlags, isBatchy, mealServings, cookingThisWeek } from "./weekPlan.js";
+import { mondayOf, dayLong } from "./planWeek.js";
+import EatRow from "./EatRow.jsx";
 
 // Map local weekday (Sun=0..Sat=6) onto the plan's Monday-start grid (Mon=0..Sun=6).
 export function todayIndex(date = new Date()) {
   return (date.getDay() + 6) % 7;
 }
 
-export default function Today({ allMeals, plan, cooked = {}, prepDay = 6, onToggleCooked, onViewRecipe, onGoToPlan }) {
+// Shown only next to a food log: says why today's plan isn't in it, with the one tap that puts it there.
+function WeekNote({ week, onPickWeek }) {
+  const { state, stamp, now } = week;
+  if (state === "this") return null;
+  const starts = state === "next" || state === "later";
+  const text =
+    starts ? `This plan starts ${dayLong(stamp.week)}.`
+    : state === "past" ? `This plan was for the week of ${dayLong(stamp.week).replace(/^\w+, /, "")}.`
+    : state === "changed" ? "This plan was changed on another device."
+    : "This plan has no week yet, so it is not in your food log.";
+  return (
+    <div className="pp-weeknote" role="status">
+      <span>{text}</span>
+      {!starts && (
+        <button onClick={() => onPickWeek(mondayOf(now))}>
+          {state === "past" ? "Use it again this week" : "Use it this week"}
+        </button>
+      )}
+    </div>
+  );
+}
+
+export default function Today({ allMeals, plan, cooked = {}, prepDay = 6, onToggleCooked, onViewRecipe, onGoToPlan, week, onPickWeek, foodLog, onFail }) {
   const byId = useMemo(() => {
     const m = new Map();
     for (const meal of allMeals) m.set(meal.id, meal);
@@ -15,6 +39,7 @@ export default function Today({ allMeals, plan, cooked = {}, prepDay = 6, onTogg
   }, [allMeals]);
 
   const idx = todayIndex();
+  const showEat = !!foodLog && foodLog.here && foodLog.status !== "away";
   const dateLabel = new Date().toLocaleDateString(undefined, {
     weekday: "long", month: "long", day: "numeric",
   });
@@ -123,10 +148,11 @@ export default function Today({ allMeals, plan, cooked = {}, prepDay = 6, onTogg
         </div>
       ) : (
         <>
+          {foodLog?.here && week && <WeekNote week={week} onPickWeek={onPickWeek} />}
           <div className="pp-today-meals">
             {meals.map(({ meal, kind, leftover }) => {
               const tag = tagFor({ meal, kind, leftover });
-              return (
+              const card = (
                 <button key={kind} className="pp-today-card" onClick={() => onViewRecipe(meal)}>
                   <div className="pp-today-cardtop">
                     <span className={"pp-type t-" + meal.type.toLowerCase()}>{meal.type}</span>
@@ -141,6 +167,14 @@ export default function Today({ allMeals, plan, cooked = {}, prepDay = 6, onTogg
                   </div>
                   <span className="pp-today-view">View recipe →</span>
                 </button>
+              );
+              // Without a food log on this phone the card stands alone, as it always has.
+              if (!showEat) return card;
+              return (
+                <div key={kind} className="pp-today-slot">
+                  {card}
+                  <EatRow meal={meal} log={foodLog} onFail={onFail} />
+                </div>
               );
             })}
           </div>

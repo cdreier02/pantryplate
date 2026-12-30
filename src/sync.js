@@ -4,6 +4,7 @@
    user's local data. localStorage stays the on-device working copy; this layer
    pulls a profile's data on open and pushes it (debounced) on change. */
 import { createClient } from "@supabase/supabase-js";
+import { PLAN_WEEK_KEY, keepLocalPlan } from "./planWeek.js";
 
 // Base project URL (not the /rest/v1/ endpoint) + the public "publishable" key,
 // which is designed to be embedded in a web app. Row-level security gates access.
@@ -32,8 +33,11 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
 
 // localStorage keys that belong to a profile (synced). meals:remoteCache is just
 // a cache of the shared meals.json, so it's intentionally excluded.
+// Nothing about what was eaten, weighed or burned ever belongs in this list:
+// profiles have no sign-in, so anything here is readable by anyone.
 export const SYNC_KEYS = [
   "meals:plan",
+  PLAN_WEEK_KEY,
   "meals:favorites",
   "meals:custom",
   "meals:cooked",
@@ -58,9 +62,19 @@ export function gatherLocalData() {
 
 export function applyDataToLocal(data) {
   if (!data || typeof data !== "object") return;
+  // The plan and the week it was chosen for travel as a pair. If the pair on this
+  // device was chosen later than the one arriving (another device came back online
+  // with an old plan and pushed it), this device keeps its own. A copy with no
+  // week at all comes from an older version of the app, and its plan is taken as
+  // before; the week kept here then no longer matches it, which the planner shows.
+  let localWeek = null;
+  try { localWeek = JSON.parse(localStorage.getItem(PLAN_WEEK_KEY) || "null"); } catch { /* unreadable: take theirs */ }
+  const keepPlan = keepLocalPlan(localWeek, data[PLAN_WEEK_KEY]);
   for (const k of SYNC_KEYS) {
+    if (keepPlan && (k === "meals:plan" || k === PLAN_WEEK_KEY)) continue;
     if (k in data) localStorage.setItem(k, JSON.stringify(data[k]));
   }
+  return keepPlan;
 }
 
 export function clearLocalData() {

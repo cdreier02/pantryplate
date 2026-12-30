@@ -13,6 +13,9 @@ import {
 import Planner from "./Planner.jsx";
 import Shopping from "./Shopping.jsx";
 import Today from "./Today.jsx";
+import EatRow from "./EatRow.jsx";
+import { PLAN_WEEK_KEY, isoDay, readStamp, makeStamp, weekForEdit, weekState } from "./planWeek.js";
+import { useFoodLog, withCorrection } from "./foodLog.js";
 
 /* ----------------------------------------------------------------------------
    PantryPlate — a growable database of simple, LDL-friendly vegetarian meals.
@@ -76,6 +79,18 @@ function saveKey(key, value) {
   }
 }
 
+// Today's date, kept current while the app stays open past midnight.
+function useToday() {
+  const [day, setDay] = useState(() => isoDay(new Date()));
+  useEffect(() => {
+    const check = () => setDay(isoDay(new Date()));
+    const id = setInterval(check, 60000);
+    document.addEventListener("visibilitychange", check);
+    return () => { clearInterval(id); document.removeEventListener("visibilitychange", check); };
+  }, []);
+  return day;
+}
+
 export default function PantryPlate({ currentProfile, onSwitchProfile }) {
   // Synchronous init → first paint is never empty: cached meals if present,
   // otherwise the bundled seed set. The mount effect upgrades this from the network.
@@ -86,6 +101,16 @@ export default function PantryPlate({ currentProfile, onSwitchProfile }) {
   const [favorites, setFavorites] = useState(() => loadKey("meals:favorites", []));
   const [view, setView] = useState("today");
   const [plan, setPlan] = useState(() => migratePlan(loadKey("meals:plan", null)));
+  // The week the plan is for (see planWeek.js). One chosen under another profile doesn't count.
+  const [planWeek, setPlanWeek] = useState(() => {
+    const s = readStamp(loadKey(PLAN_WEEK_KEY, null));
+    return s && (!s.by || !currentProfile || s.by === currentProfile.id) ? s : null;
+  });
+  const planRef = useRef(plan); planRef.current = plan;
+  const weekRef = useRef(planWeek); weekRef.current = planWeek;
+  const today = useToday();
+  // Only does anything when the food log is installed on this phone.
+  const foodLog = useFoodLog(today);
   const [shopChecked, setShopChecked] = useState(() => loadKey("meals:shopping:checked", {}));
   const [shopExtras, setShopExtras] = useState(() => loadKey("meals:shopping:extras", []));
   const [cooked, setCooked] = useState(() => loadKey("meals:cooked", {}));
@@ -123,12 +148,15 @@ export default function PantryPlate({ currentProfile, onSwitchProfile }) {
 
   // Merge remote + custom, deduped by id (a custom meal wins over a remote one),
   // so a key clash can never blank the grid.
+  const corrections = foodLog.corrections;
   const allMeals = useMemo(() => {
     const byId = new Map();
     for (const m of remoteMeals) byId.set(m.id, m);
     for (const m of custom) byId.set(m.id, m);
-    return [...byId.values()];
-  }, [remoteMeals, custom]);
+    // Numbers corrected in the food log on this phone are shown here too. They stay
+    // in memory: the saved meals and the cloud profile keep the recipe's own.
+    return [...byId.values()].map((m) => withCorrection(m, corrections));
+  }, [remoteMeals, custom, corrections]);
 
   // The tag cloud reflects only the everyday (non-family) catalogue. Family
   // recipes live behind the Family view and aren't tag-filtered, so their many
@@ -147,10 +175,25 @@ export default function PantryPlate({ currentProfile, onSwitchProfile }) {
     return FAMILY_CATEGORIES.filter((c) => present.has(c));
   }, [allMeals]);
 
+  // Saves which week the plan is for, next to the plan. Called only for something
+  // a person did, so the time on it is when they chose.
+  const stampPlan = useCallback((p, week) => {
+    if (!isValidPlan(p)) return;
+    const s = makeStamp(p, week || weekForEdit(weekRef.current), currentProfile?.id, weekRef.current);
+    weekRef.current = s;
+    setPlanWeek(s);
+    saveKey(PLAN_WEEK_KEY, s);
+  }, [currentProfile]);
+
   const updatePlan = useCallback((next) => {
+    planRef.current = next;
     setPlan(next);
     saveKey("meals:plan", next);
-  }, []);
+    stampPlan(next);
+  }, [stampPlan]);
+
+  // "This week" or "Next week" in the planner, and "Use it again this week".
+  const pickWeek = useCallback((week) => stampPlan(planRef.current, week), [stampPlan]);
 
   const toggleCooked = useCallback((id) => {
     setCooked((prev) => {
@@ -297,14 +340,13 @@ export default function PantryPlate({ currentProfile, onSwitchProfile }) {
       saveKey("meals:cooked", next);
       return next;
     });
-    setPlan((prev) => {
-      if (!isValidPlan(prev)) return prev;
-      let next = prev;
+    const cur = planRef.current;
+    if (isValidPlan(cur)) {
+      let next = cur;
       for (const id of removed) next = removeDishById(next, id);
-      if (next !== prev) saveKey("meals:plan", next);
-      return next;
-    });
-  }, []);
+      if (next !== cur) updatePlan(next);
+    }
+  }, [updatePlan]);
 
   const deleteMeal = useCallback((id) => deleteMeals([id]), [deleteMeals]);
 
@@ -337,6 +379,16 @@ export default function PantryPlate({ currentProfile, onSwitchProfile }) {
     });
     return list;
   }, [allMeals, type, favOnly, lowCookOnly, familyOnly, familyCat, favorites, activeTags, query, sort]);
+
+  // Where the plan stands against the calendar, for the planner and Today.
+  const week = useMemo(() => {
+    const now = new Date();
+    return { state: weekState(planWeek, plan, now), stamp: planWeek, now };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [planWeek, plan, today]);
+  const showEat = foodLog.here && foodLog.status !== "away";
+  // The open recipe, with the food log's numbers if they changed while it was open.
+  const openMeal = open && (allMeals.find((m) => m.id === open.id) || open);
 
   return (
     <div className="pp-root">
@@ -522,13 +574,15 @@ export default function PantryPlate({ currentProfile, onSwitchProfile }) {
 
       {view === "today" && (
         <Today allMeals={allMeals} plan={plan} cooked={cooked} prepDay={prepDay}
-          onToggleCooked={toggleCooked} onViewRecipe={setOpen} onGoToPlan={() => setView("plan")} />
+          onToggleCooked={toggleCooked} onViewRecipe={setOpen} onGoToPlan={() => setView("plan")}
+          week={week} onPickWeek={pickWeek} foodLog={foodLog} onFail={showToast} />
       )}
 
       {view === "plan" && isValidPlan(plan) && (
         <Planner allMeals={allMeals} plan={plan} cooked={cooked} onToggleCooked={toggleCooked}
           prepDay={prepDay} onChangePrepDay={changePrepDay}
-          onShuffle={shuffleWeek} onChange={updatePlan} onViewRecipe={setOpen} />
+          onShuffle={shuffleWeek} onChange={updatePlan} onViewRecipe={setOpen}
+          week={week} onPickWeek={pickWeek} toFoodLog={foodLog.here} />
       )}
 
       {view === "shopping" && (
@@ -537,51 +591,53 @@ export default function PantryPlate({ currentProfile, onSwitchProfile }) {
           onRemoveExtra={removeShopExtra} onPlan={() => setView("plan")} />
       )}
 
-      {open && (
+      {openMeal && (
         <Modal onClose={() => setOpen(null)}>
           <div className="pp-detailtop">
-            <span className={"pp-type t-" + open.type.toLowerCase()}>{open.type}</span>
+            <span className={"pp-type t-" + openMeal.type.toLowerCase()}>{openMeal.type}</span>
             <div className="pp-detailbtns">
-              <button className={"pp-star big" + (favorites.includes(open.id) ? " on" : "")}
-                onClick={() => toggleFav(open.id)} aria-label="Toggle favorite">
-                <Star size={18} fill={favorites.includes(open.id) ? "currentColor" : "none"} strokeWidth={2} />
+              <button className={"pp-star big" + (favorites.includes(openMeal.id) ? " on" : "")}
+                onClick={() => toggleFav(openMeal.id)} aria-label="Toggle favorite">
+                <Star size={18} fill={favorites.includes(openMeal.id) ? "currentColor" : "none"} strokeWidth={2} />
               </button>
-              {open.custom && (
-                <button className="pp-del" onClick={() => { deleteMeal(open.id); setOpen(null); }} aria-label="Delete meal">
+              {openMeal.custom && (
+                <button className="pp-del" onClick={() => { deleteMeal(openMeal.id); setOpen(null); }} aria-label="Delete meal">
                   <Trash2 size={17} />
                 </button>
               )}
             </div>
           </div>
-          <h2 className="pp-detailname">{open.name}</h2>
+          <h2 className="pp-detailname">{openMeal.name}</h2>
           <div className="pp-spec detail">
-            <span><b>{open.fiber}g</b> fiber</span>
-            <span><b>{open.protein}g</b> protein</span>
-            <span><b>{open.cal}</b> kcal</span>
-            <span className="pp-sat"><Dots n={SAT_DOTS[open.sat] || 2} /> {open.sat} sat fat</span>
-            <span><Clock size={12} /> {open.time} min</span>
+            <span><b>{openMeal.fiber}g</b> fiber</span>
+            <span><b>{openMeal.protein}g</b> protein</span>
+            <span><b>{openMeal.cal}</b> kcal</span>
+            <span className="pp-sat"><Dots n={SAT_DOTS[openMeal.sat] || 2} /> {openMeal.sat} sat fat</span>
+            <span><Clock size={12} /> {openMeal.time} min</span>
           </div>
-          {!open.family && (
+          {openMeal.corrected && <p className="pp-fine pp-corrected">These are your numbers from the food log on this phone.</p>}
+          {!openMeal.family && (
             <p className="pp-whyline">
-              <Heart size={13} strokeWidth={2.2} /> {open.why}
+              <Heart size={13} strokeWidth={2.2} /> {openMeal.why}
             </p>
           )}
           {(() => {
-            const inWeek = planDishIds.has(open.id);
-            const full = open.type === "Dinner" ? dinnersFull : flexFull;
+            const inWeek = planDishIds.has(openMeal.id);
+            const full = openMeal.type === "Dinner" ? dinnersFull : flexFull;
             return (
               <button className={"pp-addweek-btn" + (inWeek ? " on" : "")}
-                onClick={() => toggleInWeek(open)} disabled={!inWeek && full}>
+                onClick={() => toggleInWeek(openMeal)} disabled={!inWeek && full}>
                 {inWeek
                   ? <><CalendarCheck size={15} strokeWidth={2.2} /> In your week — tap to remove</>
                   : <><CalendarPlus size={15} strokeWidth={2.2} /> {full ? "Week is full" : "Add to week"}</>}
               </button>
             );
           })()}
+          {showEat && <div className="pp-detail-eat"><EatRow meal={openMeal} log={foodLog} onFail={showToast} /></div>}
           <div className="pp-cols">
             <div>
               <h4>Ingredients</h4>
-              <ul className="pp-ing">{open.ingredients?.map((i, k) =>
+              <ul className="pp-ing">{openMeal.ingredients?.map((i, k) =>
                 isIngHeading(i)
                   ? <li key={k} className="pp-ing-head">{i.replace(/:\s*$/, "")}</li>
                   : <li key={k}>{i}</li>
@@ -589,7 +645,7 @@ export default function PantryPlate({ currentProfile, onSwitchProfile }) {
             </div>
             <div>
               <h4>Method</h4>
-              <ol className="pp-steps">{open.steps?.map((s, k) => <li key={k}>{s}</li>)}</ol>
+              <ol className="pp-steps">{openMeal.steps?.map((s, k) => <li key={k}>{s}</li>)}</ol>
             </div>
           </div>
         </Modal>
@@ -1187,4 +1243,37 @@ body::before{
   .pp-cart-items .pp-shop-item{animation:none}
   .pp-cart-head svg{transition:none}
 }
+
+/* ── The week the plan is for ───────────────────────────────────────────── */
+.pp-weekbar{display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:10px 12px; margin-bottom:16px}
+.pp-weekbar-label{flex:1 1 150px; font-size:13px; font-weight:600; color:var(--soft)}
+.pp-weekbar-btns{display:flex; gap:8px; flex:1 1 280px; max-width:420px}
+.pp-weekbar-btns button{flex:1; min-height:46px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; background:var(--bg); border:1.5px solid var(--line); border-radius:10px; padding:5px 8px; color:var(--ink); transition:background .15s, border-color .15s}
+.pp-weekbar-btns button:hover{border-color:var(--sprout)}
+.pp-weekbar-btns b{font-size:13.5px; font-weight:600}
+.pp-weekbar-btns span{font-family:var(--fm); font-size:10.5px; color:var(--soft)}
+.pp-weekbar-btns button[aria-pressed="true"]{background:var(--green); border-color:var(--green); color:#fff}
+.pp-weekbar-btns button[aria-pressed="true"] span{color:#CFE3BE}
+.pp-weekbar .pp-fine{flex:1 0 100%}
+.pp-daydate{font-family:var(--fm); font-weight:500; font-size:11px; color:var(--soft); margin-left:7px; letter-spacing:0}
+
+/* ── Next to a food log on the same phone: "Ate this" ───────────────────── */
+.pp-weeknote{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 12px; background:var(--amber-soft); border:1px solid #E9D3A4; border-radius:12px; padding:10px 10px 10px 14px; margin-bottom:14px; font-size:13.5px; color:#6B4A10}
+.pp-weeknote span{flex:1 1 180px}
+.pp-weeknote button{min-height:44px; background:var(--green); color:#fff; border:none; border-radius:10px; padding:8px 14px; font-weight:600; font-size:13.5px}
+.pp-today-slot{display:flex; flex-direction:column; gap:8px; min-width:0}
+.pp-today-slot .pp-today-card{flex:1}
+.pp-today-slot .pp-eat{width:100%}
+.pp-eat{display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; background:var(--surface); color:var(--green); border:1.5px solid var(--green-mid); border-radius:12px; padding:9px 18px; font-weight:600; font-size:14px; transition:background .15s}
+.pp-eat:hover{background:#E6F0DD}
+.pp-eaten{display:flex; flex-direction:column; gap:4px; background:#E6F0DD; border:1px solid #CFE3BE; border-radius:12px; padding:5px}
+.pp-eaten-top{display:flex; align-items:center; justify-content:space-between; gap:10px}
+.pp-eaten-top b{display:inline-flex; align-items:center; gap:6px; padding-left:8px; font-size:14px; font-weight:600; color:var(--green)}
+.pp-eaten-qty{display:flex; align-items:center; gap:8px}
+.pp-eaten-qty span{flex:1; min-width:0; text-align:center; font-family:var(--fm); font-size:11.5px; color:var(--ink)}
+.pp-eaten button{min-width:44px; min-height:44px; display:grid; place-items:center; background:var(--surface); border:1px solid #CFE3BE; border-radius:10px; color:var(--green); font-weight:600; font-size:13.5px; padding:0 12px}
+.pp-eaten button:disabled{opacity:.4; cursor:default}
+.pp-eaten .pp-eaten-undo{color:var(--soft)}
+.pp-detail-eat{margin:-6px 0 16px}
+.pp-corrected{margin:6px 0 0}
 `;

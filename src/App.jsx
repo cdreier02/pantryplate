@@ -6,6 +6,7 @@ import {
   PROFILE_KEY, listProfiles, loadProfile, saveProfile, createProfile,
   gatherLocalData, applyDataToLocal, clearLocalData,
 } from "./sync.js";
+import { PLAN_WEEK_KEY } from "./planWeek.js";
 
 function readProfile() {
   try { return JSON.parse(localStorage.getItem(PROFILE_KEY) || "null"); } catch { return null; }
@@ -23,7 +24,8 @@ export default function App() {
       if (profile && navigator.onLine) {
         try {
           const data = await loadProfile(profile.id);
-          if (!cancelled && data) applyDataToLocal(data);
+          // A newer plan kept here has to reach the cloud again, once the push below is listening.
+          if (!cancelled && data && applyDataToLocal(data)) setTimeout(() => window.dispatchEvent(new CustomEvent("pp:sync")), 0);
         } catch (e) {
           console.warn("sync: initial load failed, using local copy", e);
         }
@@ -62,8 +64,10 @@ export default function App() {
     window.location.reload();
   }, []);
 
-  // Create a new profile seeded with whatever's currently on this device.
+  // Create a new profile seeded with whatever's currently on this device. The week a
+  // plan was chosen for names the profile that chose it, so it isn't carried over.
   const createNewProfile = useCallback(async (name) => {
+    localStorage.removeItem(PLAN_WEEK_KEY);
     const p = await createProfile(name, gatherLocalData());
     localStorage.setItem(PROFILE_KEY, JSON.stringify(p));
     window.location.reload();

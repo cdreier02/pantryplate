@@ -317,6 +317,8 @@ export const SEED_MEALS = [
   },
   // --- Fish and frozen meals. optIn keeps them out of shuffles and the random
   // "+", so other profiles' auto-built weeks stay vegetarian; add them by hand.
+  // `serving` names what the numbers are for when it isn't a plate of a recipe;
+  // the food log shows it next to the calories.
   {
     id: "salmon-rice-broccoli", optIn: true,
     name: "Baked Salmon, Rice & Broccoli",
@@ -354,7 +356,7 @@ export const SEED_MEALS = [
     steps: ["Microwave the rice and edamame.", "Divide between two bowls and top with the salmon and cucumber.", "Drizzle with the sesame oil and soy sauce."],
   },
   {
-    id: "tj-paneer-tikka-masala", optIn: true,
+    id: "tj-paneer-tikka-masala", optIn: true, serving: "1 tray",
     name: "Trader Joe's Paneer Tikka Masala",
     type: "Dinner", time: 6, fiber: 5, protein: 14, sat: "moderate", cal: 390,
     why: "A no-effort dinner. It has more saturated fat than most meals here (about 8 g), so treat it as an occasional pick.",
@@ -363,7 +365,7 @@ export const SEED_MEALS = [
     steps: ["Heat according to the box. One tray is one serving.", "Calories are from a third-party listing, so check them against your box."],
   },
   {
-    id: "tj-vegan-tikka-masala", optIn: true,
+    id: "tj-vegan-tikka-masala", optIn: true, serving: "1 tray",
     name: "Trader Joe's Vegan Tikka Masala",
     type: "Dinner", time: 6, fiber: 2, protein: 12, sat: "moderate", cal: 390,
     why: "A no-effort dinner with less saturated fat than the paneer version (about 4.5 g). It's low in fiber, so add a vegetable or fruit.",
@@ -372,7 +374,7 @@ export const SEED_MEALS = [
     steps: ["Heat according to the box. One tray is one serving.", "Calories are from a third-party listing, so check them against your box."],
   },
   {
-    id: "tj-vegetable-biryani", optIn: true,
+    id: "tj-vegetable-biryani", optIn: true, serving: "1 box",
     name: "Trader Joe's Vegetable Biryani",
     type: "Dinner", time: 6, fiber: 12, protein: 10, sat: "very low", cal: 420,
     why: "A no-effort dinner that is high in fiber and very low in saturated fat.",

@@ -1238,6 +1238,7 @@
   {
     "id": "tj-paneer-tikka-masala",
     "optIn": true,
+    "serving": "1 tray",
     "name": "Trader Joe's Paneer Tikka Masala",
     "type": "Dinner",
     "time": 6,
@@ -1263,6 +1264,7 @@
   {
     "id": "tj-vegan-tikka-masala",
     "optIn": true,
+    "serving": "1 tray",
     "name": "Trader Joe's Vegan Tikka Masala",
     "type": "Dinner",
     "time": 6,
@@ -1288,6 +1290,7 @@
   {
     "id": "tj-vegetable-biryani",
     "optIn": true,
+    "serving": "1 box",
     "name": "Trader Joe's Vegetable Biryani",
     "type": "Dinner",
     "time": 6,

@@ -10,12 +10,43 @@ import {
   poolForKind, cookingThisWeek, leftoverFlags, isBatchy, isKindFull,
   addRandomDish, removeTopDish, removeDishById, replaceDishById, swapGridSlots,
 } from "./weekPlan.js";
+import { mondayOf, addDays, weekRange, dayLong, dayShort } from "./planWeek.js";
 
 const DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const SLOT_LABEL = { dinner: "Dinner", flex: "Anytime" };
 const leftoverLabel = (meal) => (isBatchy(meal) ? "Leftovers" : "Again");
 
-export default function Planner({ allMeals, plan, cooked = {}, onToggleCooked, prepDay = 6, onChangePrepDay, onShuffle, onChange, onViewRecipe }) {
+// Which calendar week the plan is for. Changing the plan keeps the week; these two
+// buttons move it. A plan whose week has passed belongs to neither until one is tapped.
+function WeekBar({ week, onPickWeek, toFoodLog }) {
+  const { state, stamp, now } = week;
+  const thisWeek = mondayOf(now), nextWeek = addDays(thisWeek, 7);
+  const dated = state === "this" || state === "next" || state === "later" || (state === "changed" && !toFoodLog);
+  const label =
+    state === "past" ? `This plan was for the week of ${dayLong(stamp.week).replace(/^\w+, /, "")}. Use it again for`
+    : state === "changed" && toFoodLog ? "This plan was changed on another device. Use it for"
+    : state === "later" ? `Plan for the week of ${dayLong(stamp.week).replace(/^\w+, /, "")}. Move it to`
+    : state === "none" ? "Which week is this plan for?"
+    : "Plan for";
+  const pick = (w) => { if (!(dated && stamp.week === w)) onPickWeek(w); };
+  return (
+    <div className="pp-weekbar" role="group" aria-label="Week this plan is for">
+      <span className="pp-weekbar-label">{label}</span>
+      <div className="pp-weekbar-btns">
+        {[[thisWeek, "This week"], [nextWeek, "Next week"]].map(([w, name]) => (
+          <button key={w} aria-pressed={dated && stamp.week === w} onClick={() => pick(w)}>
+            <b>{name}</b><span>{weekRange(w)}</span>
+          </button>
+        ))}
+      </div>
+      {toFoodLog && (state === "this" || state === "next") && (
+        <p className="pp-fine">{state === "this" ? "These meals show in your food log from today." : `These meals show in your food log from ${dayLong(stamp.week)}.`}</p>
+      )}
+    </div>
+  );
+}
+
+export default function Planner({ allMeals, plan, cooked = {}, onToggleCooked, prepDay = 6, onChangePrepDay, onShuffle, onChange, onViewRecipe, week, onPickWeek, toFoodLog }) {
   const byId = useMemo(() => {
     const m = new Map();
     for (const meal of allMeals) m.set(meal.id, meal);
@@ -48,6 +79,9 @@ export default function Planner({ allMeals, plan, cooked = {}, onToggleCooked, p
   const cooking = useMemo(() => cookingThisWeek(plan, byId), [plan, byId]);
   const leftovers = useMemo(() => leftoverFlags(plan.grid), [plan.grid]);
 
+  // Days carry their dates once the plan belongs to a week that hasn't passed.
+  const dated = !!week && ["this", "next", "later"].includes(week.state);
+
   const activeMeal = activeId ? byId.get(plan.grid[parse(activeId).dayIndex]?.[parse(activeId).kind]) : null;
 
   return (
@@ -69,6 +103,8 @@ export default function Planner({ allMeals, plan, cooked = {}, onToggleCooked, p
           </label>
         </div>
       </div>
+
+      {week && <WeekBar week={week} onPickWeek={onPickWeek} toFoodLog={toFoodLog} />}
 
       <div className="pp-cook">
         <DishList title="Dinners" kind="dinner" items={cooking.dinners} plan={plan}
@@ -94,7 +130,7 @@ export default function Planner({ allMeals, plan, cooked = {}, onToggleCooked, p
         <div className="pp-week">
           {plan.grid.map((day, i) => (
             <div className="pp-day" key={i}>
-              <div className="pp-dayname">{DAY_NAMES[i]}</div>
+              <div className="pp-dayname">{DAY_NAMES[i]}{dated && <span className="pp-daydate">{dayShort(week.stamp.week, i)}</span>}</div>
               <SlotCard dayIndex={i} kind="dinner" meal={byId.get(day.dinner)}
                 leftover={leftovers[i]?.dinner} onView={onViewRecipe} />
               <SlotCard dayIndex={i} kind="flex" meal={byId.get(day.flex)}
